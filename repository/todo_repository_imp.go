@@ -20,11 +20,20 @@ func NewTodoRepository(db *gorm.DB) *TodoRepositoryImp {
 	}
 }
 
-func (r *TodoRepositoryImp) GetTodos(userId uint) ([]models.Todo, error) {
+func (r *TodoRepositoryImp) GetTodos(userId uint, page, limit int) ([]models.Todo, int64, error) {
 	var todos []models.Todo
+	var total int64
 
-	err := r.db.Where("user_id = ?", userId).Find(&todos).Error
-	return todos, err
+	offset := (page - 1) * limit
+
+	err := r.db.Model(&models.Todo{}).Where("user_id = ?", userId).Count(&total).Error
+
+	if err != nil {
+		return nil, 0, err
+	}
+
+	err = r.db.Where("user_id = ?", userId).Limit(limit).Offset(offset).Find(&todos).Error
+	return todos, total, err
 }
 
 func (r *TodoRepositoryImp) CreateTodo(todo *models.Todo) error {

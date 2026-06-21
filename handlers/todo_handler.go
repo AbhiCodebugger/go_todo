@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"todo/dto"
@@ -28,15 +29,25 @@ func (h *TodoHandler) GetTodos(c *gin.Context) {
 		c.Error(internalerror.ErrUnauthorized)
 		return
 	}
-
 	currentUserId := userID.(uint)
 
-	todos, err := h.service.GetTodos(currentUserId)
+	paginatedRequest := utils.GetPagination(c)
+
+	todos, total, err := h.service.GetTodos(currentUserId, paginatedRequest.Page, paginatedRequest.Limit)
 	if err != nil {
 		c.Error(err)
 		return
 	}
-	utils.Success(c, http.StatusOK, todos)
+	totalPages := int(math.Ceil(float64(total) / float64(paginatedRequest.Limit)))
+	response := dto.PaginatedTodoResponse{
+		Data:       todos,
+		Page:       paginatedRequest.Page,
+		Limit:      paginatedRequest.Limit,
+		Total:      total,
+		TotalPages: totalPages,
+	}
+
+	utils.Success(c, http.StatusOK, response)
 }
 
 func (h *TodoHandler) CreateTodo(c *gin.Context) {

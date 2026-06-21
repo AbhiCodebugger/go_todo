@@ -1,12 +1,11 @@
 package middleware
 
 import (
-	"os"
 	"strings"
 	internalerror "todo/internal_error"
+	"todo/utils"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 )
 
 func Auth() gin.HandlerFunc {
@@ -25,29 +24,18 @@ func Auth() gin.HandlerFunc {
 			return
 		}
 		tokenString := parts[1]
-		secret := os.Getenv("JWT_SECRET")
-		token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
-			return []byte(secret), nil
-		})
-		if err != nil || !token.Valid {
+		claims, err := utils.ValidateToken(tokenString)
+		if err != nil {
 			ctx.Error(internalerror.ErrUnauthorized)
 			ctx.Abort()
 			return
 		}
-		claims, ok := token.Claims.(jwt.MapClaims)
-
-		if !ok {
+		userId, err := utils.ExtractedUserID(claims)
+		if err != nil {
 			ctx.Error(internalerror.ErrUnauthorized)
 			ctx.Abort()
 			return
 		}
-		userIdFloat, ok := claims["user_id"].(float64)
-		if !ok {
-			ctx.Error(internalerror.ErrUnauthorized)
-			ctx.Abort()
-			return
-		}
-		userId := uint(userIdFloat)
 		ctx.Set("user_id", userId)
 		ctx.Next()
 	}

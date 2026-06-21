@@ -10,7 +10,7 @@ type MockTodoRepository struct{}
 
 var _ contracts.TodoRepository = (*MockTodoRepository)(nil)
 
-func (m *MockTodoRepository) GetTodos(userId uint) ([]models.Todo, error) {
+func (m *MockTodoRepository) GetTodos(userId uint, page, limit int) ([]models.Todo, int64, error) {
 	return []models.Todo{
 		{
 			ID:        1,
@@ -24,7 +24,7 @@ func (m *MockTodoRepository) GetTodos(userId uint) ([]models.Todo, error) {
 			Completed: false,
 			Favourite: true,
 		},
-	}, nil
+	}, 0, nil
 }
 func (m *MockTodoRepository) GetTodoByID(id, uid uint) (*models.Todo, error) {
 	return &models.Todo{
@@ -50,13 +50,13 @@ func TestGetTodos(t *testing.T) {
 	mockRepo := &MockTodoRepository{}
 	service := NewTodoService(mockRepo)
 
-	todos, err := service.GetTodos(1)
+	todos, total, err := service.GetTodos(1, 1, 10)
 
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
 	if len(todos) != 2 {
-		t.Fatalf("expected 2 todos, got %d", len(todos))
+		t.Fatalf("expected 2 todos, got %d", len(todos), total)
 	}
 	if todos[0].Title != "Learning Testing" {
 		t.Fatalf("expected Learning Testing, got %s", todos[0].Title)

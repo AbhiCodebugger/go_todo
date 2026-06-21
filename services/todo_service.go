@@ -18,8 +18,8 @@ func NewTodoService(
 	}
 }
 
-func (s *TodoService) GetTodos(userId uint) ([]models.Todo, error) {
-	return s.repo.GetTodos(userId)
+func (s *TodoService) GetTodos(userId uint, page, limit int) ([]models.Todo, int64, error) {
+	return s.repo.GetTodos(userId, page, limit)
 }
 
 func (s *TodoService) CreateTodo(title string, description string, userId uint) (*models.Todo, error) {
