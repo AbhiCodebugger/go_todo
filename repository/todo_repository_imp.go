@@ -42,7 +42,10 @@ func (r *TodoRepositoryImp) CreateTodo(todo *models.Todo) error {
 
 func (r *TodoRepositoryImp) GetTodoByID(id, uid uint) (*models.Todo, error) {
 	var todo models.Todo
-	err := r.db.Where("id = ? AND user_id = ?", id, uid).First(&todo, id).Error
+	err := r.db.
+		Preload("User").
+		Where("id = ? AND user_id = ?", id, uid).
+		First(&todo, id).Error
 	return &todo, err
 }
 

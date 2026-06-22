@@ -32,7 +32,7 @@ func (s *TodoService) CreateTodo(title string, description string, userId uint) 
 		Description: description,
 		Completed:   false,
 		Favourite:   false,
-		UserId:      userId,
+		UserID:      userId,
 	}
 
 	err := s.repo.CreateTodo(todo)

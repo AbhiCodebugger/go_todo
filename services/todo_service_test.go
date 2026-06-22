@@ -4,6 +4,8 @@ import (
 	"testing"
 	"todo/contracts"
 	"todo/models"
+
+	"gorm.io/gorm"
 )
 
 type MockTodoRepository struct{}
@@ -13,13 +15,11 @@ var _ contracts.TodoRepository = (*MockTodoRepository)(nil)
 func (m *MockTodoRepository) GetTodos(userId uint, page, limit int) ([]models.Todo, int64, error) {
 	return []models.Todo{
 		{
-			ID:        1,
 			Title:     "Learning Testing",
 			Completed: true,
 			Favourite: false,
 		},
 		{
-			ID:        2,
 			Title:     "Learning Go",
 			Completed: false,
 			Favourite: true,
@@ -28,10 +28,13 @@ func (m *MockTodoRepository) GetTodos(userId uint, page, limit int) ([]models.To
 }
 func (m *MockTodoRepository) GetTodoByID(id, uid uint) (*models.Todo, error) {
 	return &models.Todo{
-		ID:        id,
+		Model: gorm.Model{
+			ID: id,
+		},
 		Title:     "Learning Testing",
 		Completed: true,
 		Favourite: false,
+		UserID:    uid,
 	}, nil
 }
 
@@ -56,7 +59,7 @@ func TestGetTodos(t *testing.T) {
 		t.Fatalf("expected nil error, got %v", err)
 	}
 	if len(todos) != 2 {
-		t.Fatalf("expected 2 todos, got %d", len(todos), total)
+		t.Fatalf("expected 2 todos, got: %d", total)
 	}
 	if todos[0].Title != "Learning Testing" {
 		t.Fatalf("expected Learning Testing, got %s", todos[0].Title)

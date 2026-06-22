@@ -40,7 +40,7 @@ func (h *TodoHandler) GetTodos(c *gin.Context) {
 	}
 	totalPages := int(math.Ceil(float64(total) / float64(paginatedRequest.Limit)))
 	response := dto.PaginatedTodoResponse{
-		Data:       todos,
+		Data:       dto.ToTodoResponses(todos),
 		Page:       paginatedRequest.Page,
 		Limit:      paginatedRequest.Limit,
 		Total:      total,
@@ -76,7 +76,9 @@ func (h *TodoHandler) CreateTodo(c *gin.Context) {
 		c.Error(err)
 		return
 	}
-	utils.Success(c, http.StatusCreated, todo)
+	response := dto.ToTodoResponse(todo)
+
+	utils.Success(c, http.StatusCreated, response)
 }
 
 func (h *TodoHandler) GetTodoByID(c *gin.Context) {
@@ -106,7 +108,8 @@ func (h *TodoHandler) GetTodoByID(c *gin.Context) {
 		c.Error(err)
 		return
 	}
-	utils.Success(c, http.StatusOK, todo)
+	response := dto.ToTodoResponse(todo)
+	utils.Success(c, http.StatusOK, response)
 }
 
 func (h *TodoHandler) UpdateTodo(c *gin.Context) {
@@ -147,7 +150,9 @@ func (h *TodoHandler) UpdateTodo(c *gin.Context) {
 		})
 		return
 	}
-	utils.Success(c, http.StatusOK, todo)
+	res := dto.ToTodoResponse(todo)
+
+	utils.Success(c, http.StatusOK, res)
 }
 
 func (h *TodoHandler) DeleteTodo(c *gin.Context) {
