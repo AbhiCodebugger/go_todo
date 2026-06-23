@@ -36,8 +36,8 @@ func (r *TodoRepositoryImp) GetTodos(userId uint, page, limit int) ([]models.Tod
 	return todos, total, err
 }
 
-func (r *TodoRepositoryImp) CreateTodo(todo *models.Todo) error {
-	return r.db.Create(todo).Error
+func (r *TodoRepositoryImp) CreateTodoTx(tx *gorm.DB, todo *models.Todo) error {
+	return tx.Create(todo).Error
 }
 
 func (r *TodoRepositoryImp) GetTodoByID(id, uid uint) (*models.Todo, error) {

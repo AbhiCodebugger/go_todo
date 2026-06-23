@@ -4,17 +4,24 @@ import (
 	"strings"
 	"todo/contracts"
 	internalerror "todo/internal_error"
+	"todo/logger"
 	"todo/models"
+
+	"gorm.io/gorm"
 )
 
 type TodoService struct {
-	repo contracts.TodoRepository
+	repo      contracts.TodoRepository
+	auditRepo contracts.AuditRepository
+	db        *gorm.DB
 }
 
 func NewTodoService(
-	repo contracts.TodoRepository) *TodoService {
+	todoRepo contracts.TodoRepository, auditRepo contracts.AuditRepository, db *gorm.DB) *TodoService {
 	return &TodoService{
-		repo: repo,
+		repo:      todoRepo,
+		auditRepo: auditRepo,
+		db:        db,
 	}
 }
 
@@ -27,18 +34,33 @@ func (s *TodoService) CreateTodo(title string, description string, userId uint) 
 	if strings.TrimSpace(title) == "" {
 		return nil, internalerror.ErrInvalidTodoTitle
 	}
-	todo := &models.Todo{
-		Title:       title,
-		Description: description,
-		Completed:   false,
-		Favourite:   false,
-		UserID:      userId,
-	}
+	var todo *models.Todo
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		todo = &models.Todo{
+			Title:       title,
+			Description: description,
+			Completed:   false,
+			Favourite:   false,
+			UserID:      userId,
+		}
+		if err := s.repo.CreateTodoTx(tx, todo); err != nil {
+			return err
+		}
+		auditLog := &models.AuditLog{
+			UserID:  userId,
+			Action:  "CREATED TODO",
+			Message: "Create Todo:" + todo.Title,
+		}
+		if err := s.auditRepo.CreateTx(tx, auditLog); err != nil {
+			return err
+		}
+		return nil
+	})
 
-	err := s.repo.CreateTodo(todo)
 	if err != nil {
 		return nil, err
 	}
+	logger.Log.Info("Todo created", "user_id", userId, "title", title)
 	return todo, nil
 }
 

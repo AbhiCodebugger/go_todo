@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"todo/logger"
 	"todo/models"
 
 	"gorm.io/driver/postgres"
@@ -28,12 +29,12 @@ func ConnectDB() error {
 	if err != nil {
 		return err
 	}
-	err = db.AutoMigrate(&models.Todo{}, &models.User{})
+	err = db.AutoMigrate(&models.Todo{}, &models.User{}, &models.AuditLog{}, &models.RefreshToken{})
 
 	if err != nil {
 		return err
 	}
 	DB = db
-	fmt.Println("Database Connected")
+	logger.Log.Info("Database connected")
 	return nil
 }

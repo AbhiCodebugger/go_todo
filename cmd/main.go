@@ -3,6 +3,8 @@ package main
 import (
 	"todo/config"
 	"todo/handlers"
+	"todo/logger"
+
 	"todo/middleware"
 	"todo/repository"
 	"todo/routes"
@@ -36,18 +38,25 @@ func main() {
 
 	config.LoadEnv()
 
+	logger.Init()
+
 	config.ConnectDB()
 
 	router := gin.Default()
 
+	refreshTokenRepo := repository.NewRefreshTokenRepository(config.DB)
+
 	//Users
 	userRepo := repository.NewUserRepository(config.DB)
-	userService := services.NewUserService(userRepo)
+	userService := services.NewUserService(userRepo, refreshTokenRepo)
 	authHandler := handlers.NewAuthHandler(userService)
+
+	// audit
+	auditRepo := repository.NewAuditRepository(config.DB)
 
 	//Todos
 	repo := repository.NewTodoRepository(config.DB)
-	service := services.NewTodoService(repo)
+	service := services.NewTodoService(repo, auditRepo, config.DB)
 	handler := handlers.NewTodoHandler(service)
 
 	//router

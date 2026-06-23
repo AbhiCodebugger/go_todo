@@ -12,6 +12,8 @@ func SetupRoutes(router *gin.Engine, handler *handlers.TodoHandler, authHandler 
 	{
 		auth.POST("/register", authHandler.Register)
 		auth.POST("/login", authHandler.Login)
+		auth.POST("/refresh", authHandler.Refresh)
+		auth.POST("/logout", authHandler.Logout)
 	}
 	authProtected := router.Group("/auth")
 	authProtected.Use(middleware.Auth())

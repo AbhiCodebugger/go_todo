@@ -72,3 +72,40 @@ func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
 		user,
 	)
 }
+
+func (h *AuthHandler) Refresh(c *gin.Context) {
+	var req dto.RefreshTokenRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.Error(err)
+		return
+	}
+	accessToken, err := h.userService.RefreshAccessToken(req.RefreshToken)
+
+	if err != nil {
+		c.Error(err)
+		return
+	}
+	response := dto.RefreshTokenResponse{
+		AccessToken: accessToken,
+	}
+	utils.Success(c, http.StatusOK, response)
+}
+
+func (h *AuthHandler) Logout(c *gin.Context) {
+	var req dto.LogoutRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.Error(err)
+		return
+	}
+
+	err := h.userService.Logout(req.RefreshToken)
+	if err != nil {
+		c.Error(err)
+		return
+	}
+	utils.Success(c, http.StatusOK, gin.H{
+		"message": "Logged out successfully",
+	})
+}

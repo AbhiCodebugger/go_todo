@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"fmt"
 	"math"
 	"net/http"
 	"strconv"
@@ -68,7 +67,6 @@ func (h *TodoHandler) CreateTodo(c *gin.Context) {
 
 	currentUserId := userID.(uint)
 
-	fmt.Println("Userid", userID)
 	todo, err := h.service.CreateTodo(
 		request.Title, request.Description, currentUserId,
 	)

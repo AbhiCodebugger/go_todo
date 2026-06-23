@@ -2,20 +2,25 @@ package services
 
 import (
 	"strings"
+	"time"
 	"todo/contracts"
 	"todo/dto"
 	internalerror "todo/internal_error"
 	"todo/models"
 	"todo/utils"
+
+	"github.com/google/uuid"
 )
 
 type UserService struct {
-	repo contracts.UserRepository
+	repo             contracts.UserRepository
+	refreshTokenRepo contracts.RefreshTokenRepository
 }
 
-func NewUserService(repo contracts.UserRepository) *UserService {
+func NewUserService(repo contracts.UserRepository, refreshTokenRepo contracts.RefreshTokenRepository) *UserService {
 	return &UserService{
-		repo: repo,
+		repo:             repo,
+		refreshTokenRepo: refreshTokenRepo,
 	}
 }
 
@@ -69,8 +74,21 @@ func (s *UserService) Login(email string, password string) (*dto.LoginResponse, 
 	if err != nil {
 		return nil, err
 	}
+	refreshToken := uuid.New().String()
+	refreshT := &models.RefreshToken{
+		UserID:    user.ID,
+		Token:     refreshToken,
+		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
+		Revoked:   false,
+	}
+	err = s.refreshTokenRepo.Create(refreshT)
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.LoginResponse{
-		Token: token,
+		Token:        token,
+		RefreshToken: refreshToken,
 	}, nil
 }
 
@@ -80,4 +98,37 @@ func (s *UserService) GetCurrentUser(userId uint) (*models.User, error) {
 		return nil, err
 	}
 	return user, nil
+}
+func (s *UserService) RefreshAccessToken(refreshToken string) (string, error) {
+
+	token, err := s.refreshTokenRepo.FindByToken(refreshToken)
+
+	if err != nil {
+		return "", internalerror.ErrUnauthorized
+	}
+	if token.Revoked {
+		return "", internalerror.ErrUnauthorized
+	}
+	if token.ExpiresAt.Before(time.Now()) {
+		return "", internalerror.ErrUnauthorized
+	}
+	accessToken, err := utils.GenerateToken(token.UserID)
+
+	if err != nil {
+		return "", err
+	}
+	return accessToken, nil
+}
+
+func (s *UserService) Logout(refreshToken string) error {
+	token, err := s.refreshTokenRepo.FindByToken(refreshToken)
+	if err != nil {
+		return internalerror.ErrUnauthorized
+	}
+	token.Revoked = true
+	err = s.refreshTokenRepo.Update(token)
+	if err != nil {
+		return err
+	}
+	return nil
 }
